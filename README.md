@@ -9,6 +9,3 @@ self-contained and relocatable, and run on GitHub Actions.
 | Tool | Platform           | Architectures     |
 |------|--------------------|-------------------|
 | air  | Linux, static musl | x86_64, aarch64   |
-
-The air builds use mimalloc instead of musl's malloc, which is slow. With
-mimalloc, air on musl is about as fast as the upstream glibc build.
