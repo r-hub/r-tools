@@ -88,6 +88,28 @@
           "sha256": "ee4be06843782f28a62b4fcecdb3cd591b074b2b778a738797752be063edb958"
         }
       ]
+    },
+    {
+      "version": "0.9.0",
+      "tag": "air-0.9.0",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "air-0.9.0-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/air-0.9.0/air-0.9.0-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "310e944dbe3b45f184cf0c4b7b1055c21ffada9023d0bb3bcf1cacb36fc44067"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "air-0.9.0-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/air-0.9.0/air-0.9.0-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "f0331a96680959e346bf113e68a9b4e3d39cb51c2e6ec3a0e0b7c5475f1c21c8"
+        }
+      ]
     }
   ]
 }
