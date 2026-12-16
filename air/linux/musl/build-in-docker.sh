@@ -49,6 +49,21 @@ rustup target add "$TARGET"
 flock -u 9
 exec 9>&-
 
+# musl's malloc is slow, especially with many threads, and air does not
+# set a global allocator. Use mimalloc instead. `cargo add` only adds
+# new packages to Cargo.lock, so --locked below still works.
+MIMALLOC_VERSION=0.1.52
+cargo add --package air "mimalloc@=${MIMALLOC_VERSION}"
+cat >> crates/air/src/main.rs <<'EOF'
+
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+EOF
+if ! grep -q mimalloc crates/air/Cargo.toml; then
+    echo "error: could not add mimalloc to air" >&2
+    exit 1
+fi
+
 RUSTFLAGS="-C target-feature=+crt-static" \
     cargo build --release --locked --bin air --target "$TARGET"
 
@@ -59,6 +74,10 @@ strip "$BIN"
 file "$BIN"
 if ! file "$BIN" | grep -Eq 'static(ally|-pie) linked'; then
     echo "error: air binary is not statically linked" >&2
+    exit 1
+fi
+if ! grep -aq mimalloc "$BIN"; then
+    echo "error: air binary does not contain mimalloc" >&2
     exit 1
 fi
 "$BIN" --version

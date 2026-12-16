@@ -72,7 +72,7 @@ jobs:
       - name: Publish release
         run: |
           scripts/publish-release.sh air "$VERSION" out \
-            --notes "Static Linux (musl) builds of [air ${VERSION}](https://github.com/posit-dev/air/releases/tag/${VERSION})."
+            --notes "Static Linux (musl) builds of [air ${VERSION}](https://github.com/posit-dev/air/releases/tag/${VERSION}), with mimalloc."
 
   # Runs only if the release job succeeded.
   index:
