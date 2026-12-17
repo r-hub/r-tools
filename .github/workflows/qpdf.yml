@@ -1,0 +1,96 @@
+name: qpdf
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "qpdf version (e.g. 12.4.3). Empty: latest."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(gh release view -R qpdf/qpdf --json tagName -q .tagName)"
+          fi
+          # Upstream tags are v<version>, our versions have no v.
+          version="${version#v}"
+          echo "qpdf version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux-musl:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: qpdf/linux/musl/build.sh --arch "${{ matrix.arch }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qpdf-linux-musl-${{ matrix.arch }}
+          path: out/
+
+  release:
+    needs: [version, linux-musl]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          scripts/publish-release.sh qpdf "$VERSION" out \
+            --notes "Static Linux (musl) builds of [qpdf ${VERSION}](https://github.com/qpdf/qpdf/releases/tag/v${VERSION}), with native crypto."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Update index
+        run: scripts/update-index.py qpdf "$VERSION" out
