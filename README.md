@@ -9,4 +9,5 @@ self-contained and relocatable, and run on GitHub Actions.
 | Tool | Platform           | Architectures     |
 |------|--------------------|-------------------|
 | air  | Linux, static musl | x86_64, aarch64   |
+| deno | Linux, static musl | x86_64, aarch64   |
 | qpdf | Linux, static musl | x86_64, aarch64   |
