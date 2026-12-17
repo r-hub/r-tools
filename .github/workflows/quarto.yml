@@ -1,0 +1,98 @@
+name: quarto
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "quarto version (e.g. 1.11.9). Empty: latest."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(gh release view -R quarto-dev/quarto-cli --json tagName -q .tagName)"
+          fi
+          # Upstream tags are v<version>, our versions have no v.
+          version="${version#v}"
+          echo "quarto version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux-musl:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: quarto/linux/musl/build.sh --arch "${{ matrix.arch }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quarto-linux-musl-${{ matrix.arch }}
+          path: out/
+
+  release:
+    needs: [version, linux-musl]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          deno="$(curl -sSfL "https://raw.githubusercontent.com/quarto-dev/quarto-cli/v${VERSION}/configuration" |
+            sed -n 's/^export DENO=v\{0,1\}//p')"
+          scripts/publish-release.sh quarto "$VERSION" out \
+            --notes "Linux (musl) builds of [quarto ${VERSION}](https://github.com/quarto-dev/quarto-cli/releases/tag/v${VERSION}). The upstream Linux build, with [static deno ${deno}](https://github.com/${GITHUB_REPOSITORY}/releases/tag/deno-${deno}), a static typst-gather, and the musl build of dart-sass. Needs bash."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Update index
+        run: scripts/update-index.py quarto "$VERSION" out
