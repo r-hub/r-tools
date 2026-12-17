@@ -1,0 +1,27 @@
+{
+  "tool": "quarto",
+  "versions": [
+    {
+      "version": "1.11.9",
+      "tag": "quarto-1.11.9",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "quarto-1.11.9-linux-musl-arm64.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/quarto-1.11.9/quarto-1.11.9-linux-musl-arm64.tar.gz",
+          "sha256": "e2662703fa69c529bbf4ca59dd0d8df0b5696b1d3901119d628d4d0364e2f6ac"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "quarto-1.11.9-linux-musl-amd64.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/quarto-1.11.9/quarto-1.11.9-linux-musl-amd64.tar.gz",
+          "sha256": "714fc7481edc9f38199474d9fd9a27b9d435b67f01f3d0a4192b5786ab532a58"
+        }
+      ]
+    }
+  ]
+}
