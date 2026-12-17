@@ -22,6 +22,28 @@
           "sha256": "e65504c099b5c99e103a2e6e535fe5dc4c856b1330f62e2beabc9a1aeab86b80"
         }
       ]
+    },
+    {
+      "version": "12.4.2",
+      "tag": "qpdf-12.4.2",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "qpdf-12.4.2-bin-linux-musl-aarch64.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/qpdf-12.4.2/qpdf-12.4.2-bin-linux-musl-aarch64.tar.gz",
+          "sha256": "703fd83eea05d4f9d421a948e0b7968c89c98397d03539ac52097778ba3b5e80"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "qpdf-12.4.2-bin-linux-musl-x86_64.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/qpdf-12.4.2/qpdf-12.4.2-bin-linux-musl-x86_64.tar.gz",
+          "sha256": "f9e8ac8e51d06609f59c28ea85b5d022e85b97ddf08f6ef5c25488ae9ae4dd9f"
+        }
+      ]
     }
   ]
 }
