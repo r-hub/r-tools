@@ -1,0 +1,27 @@
+{
+  "tool": "deno",
+  "versions": [
+    {
+      "version": "2.9.8",
+      "tag": "deno-2.9.8",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "deno-2.9.8-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/deno-2.9.8/deno-2.9.8-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "6113a1e22643e23dcf98f285ac7a33d39388d02108397c20618affb4f1f031d5"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "deno-2.9.8-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/deno-2.9.8/deno-2.9.8-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "663efed824a14a1f706e60a7e1d11df190bc22255a24ec0cc9ecc0d7e5b7dcc3"
+        }
+      ]
+    }
+  ]
+}
