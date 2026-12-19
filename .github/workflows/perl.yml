@@ -1,0 +1,143 @@
+name: perl
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Perl version (e.g. 5.42.3). Empty: the newest version that Strawberry Perl has a build for."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(sh perl/latest-version.sh)"
+          fi
+          echo "Perl version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux-musl:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: perl/linux/musl/build.sh --arch "${{ matrix.arch }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: perl-linux-musl-${{ matrix.arch }}
+          path: out/
+
+  # Only repackages Strawberry Perl, so it builds on Linux, which has zip.
+  # Tested on Windows, in windows-test.
+  windows:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: perl/windows/strawberry/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: perl-windows-x86_64
+          path: out/
+
+  windows-test:
+    needs: [version, windows]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: perl-windows-x86_64
+          path: out
+
+      - name: Test
+        run: |
+          # From a directory with a space in its path, and with nothing
+          # from the runner's own Perl or toolchains on the PATH.
+          dir="$RUNNER_TEMP/test dir"
+          mkdir -p "$dir"
+          unzip -q "out/perl-${VERSION}-x86_64-pc-windows.zip" -d "$dir"
+          perl="$dir/perl-${VERSION}-x86_64-pc-windows/bin/perl.exe"
+          PATH="/usr/bin:/c/Windows/system32:/c/Windows" \
+            sh perl/tests/run.sh "$VERSION" "$perl"
+
+  release:
+    needs: [version, linux-musl, windows, windows-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          strawberry="$(python3 perl/windows/strawberry/find-release.py "$VERSION" | cut -f2)"
+          scripts/publish-release.sh perl "$VERSION" out \
+            --notes "Portable Perl ${VERSION} with the core modules. Linux (musl): static and relocatable, built from source. Windows: from Strawberry Perl ${strawberry} (portable edition), without its C toolchain and extra CPAN modules."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Update index
+        run: scripts/update-index.py perl "$VERSION" out

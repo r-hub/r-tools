@@ -1,0 +1,122 @@
+name: checkbashisms
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "devscripts version (e.g. 2.26.18). Empty: the version in Debian unstable."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(sh checkbashisms/latest-version.sh)"
+          fi
+          echo "checkbashisms version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # The script only, the same for every OS. Tested on Linux here, and on
+  # macOS and Windows in test.
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: checkbashisms/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: checkbashisms
+          path: out/
+
+  test:
+    needs: [version, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: checkbashisms
+          path: out
+
+      - name: Test
+        run: |
+          # From a directory with a space in its path.
+          dir="$RUNNER_TEMP/test dir"
+          mkdir -p "$dir"
+          tar xzf "out/checkbashisms-${VERSION}.tar.gz" -C "$dir"
+          bin="$dir/checkbashisms-${VERSION}/bin"
+          if [ "$RUNNER_OS" = Windows ]; then
+            sh checkbashisms/tests/run.sh "$VERSION" "$bin/checkbashisms.bat"
+          else
+            sh checkbashisms/tests/run.sh "$VERSION" "$bin/checkbashisms"
+          fi
+
+  release:
+    needs: [version, build, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: checkbashisms
+          path: out
+
+      - name: Publish release
+        run: |
+          scripts/publish-release.sh checkbashisms "$VERSION" out \
+            --notes "checkbashisms from Debian [devscripts ${VERSION}](https://tracker.debian.org/pkg/devscripts). The script only, it needs Perl on the PATH. For Linux and Windows without Perl, see the perl releases of this repository."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: checkbashisms
+          path: out
+
+      - name: Update index
+        run: scripts/update-index.py checkbashisms "$VERSION" out
