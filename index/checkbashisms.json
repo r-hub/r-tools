@@ -1,0 +1,19 @@
+{
+  "tool": "checkbashisms",
+  "versions": [
+    {
+      "version": "2.26.18",
+      "tag": "checkbashisms-2.26.18",
+      "assets": [
+        {
+          "os": "any",
+          "variant": "script",
+          "arch": "any",
+          "file": "checkbashisms-2.26.18.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/checkbashisms-2.26.18/checkbashisms-2.26.18.tar.gz",
+          "sha256": "b6574ac24c9df0c999d39c6e3c9bfcc5e754d2ae6ff6476c63f91d7fd4d17897"
+        }
+      ]
+    }
+  ]
+}
