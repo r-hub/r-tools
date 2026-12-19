@@ -77,15 +77,38 @@ if [ "$GOT" != "$STRAWBERRY_SHA256" ]; then
     exit 1
 fi
 echo "$ZIP: sha256 $GOT, OK"
-# Only what we need: not the gcc toolchain (c/), not the CPAN modules
-# that Strawberry adds (perl/vendor, perl/site).
+# Only what we need: not the gcc toolchain (c/). perl/vendor is needed for
+# the core modules that Strawberry upgraded there, see below.
 unzip -q "$CACHE/$ZIP" -d "$WORK/sp" \
-    'perl/bin/perl.exe' 'perl/bin/*.dll' 'perl/lib/*' 'licenses/perl/*' 'c/bin/*.dll'
+    'perl/bin/perl.exe' 'perl/bin/*.dll' 'perl/lib/*' 'perl/vendor/lib/*' \
+    'licenses/perl/*' 'c/bin/*.dll'
 endgroup
 
 group "Package $NAME"
 SP="$WORK/sp"
 mkdir -p "$PKG/bin"
+
+# Core modules, without documentation and files for building extensions.
+# Windows Perl finds them relative to perl5xx.dll, in ../lib.
+cp -R "$SP/perl/lib" "$PKG/lib"
+# Some files in the zip are read-only, and some are replaced below.
+chmod -R u+w "$PKG/lib"
+
+# Strawberry upgrades some core modules in perl/vendor, and then the core
+# copy in perl/lib can be incomplete: e.g. perl/lib has Socket.pm, but
+# Socket.xs.dll is only in perl/vendor. For every module installed in both
+# places, copy the files of the vendor version, from its .packlist.
+for packlist in $(cd "$SP/perl/vendor/lib/auto" && find . -name .packlist); do
+    dist="$(dirname "$packlist")"
+    [ -f "$SP/perl/lib/auto/$dist/.packlist" ] || continue
+    echo "Upgraded in perl/vendor: ${dist#./}"
+    tr -d '\r' < "$SP/perl/vendor/lib/auto/$packlist" | tr '\\' / |
+        sed -n 's|^.*/perl/vendor/lib/||p' |
+        while read -r file; do
+            mkdir -p "$PKG/lib/$(dirname "$file")"
+            cp "$SP/perl/vendor/lib/$file" "$PKG/lib/$file"
+        done
+done
 
 # perl.exe, and the DLLs it and the core XS modules need, found from the
 # DLL names in the binaries. Names that are not in perl/bin or c/bin are
@@ -94,7 +117,7 @@ dll_names() {
     LC_ALL=C grep -aoE '[A-Za-z0-9_.+-]+\.[dD][lL][lL]' "$@" | sed 's/.*://' | sort -u
 }
 cp "$SP/perl/bin/perl.exe" "$PKG/bin/"
-TODO="$SP/perl/bin/perl.exe $(find "$SP/perl/lib" -name '*.dll' | tr '\n' ' ')"
+TODO="$SP/perl/bin/perl.exe $(find "$PKG/lib" -name '*.dll' | tr '\n' ' ')"
 while [ -n "$TODO" ]; do
     # shellcheck disable=SC2086
     NAMES="$(dll_names $TODO)"
@@ -113,9 +136,7 @@ done
 echo "Files in bin:"
 ls -l "$PKG/bin"
 
-# Core modules, without documentation and files for building extensions.
-# Windows Perl finds them relative to perl5xx.dll, in ../lib.
-cp -R "$SP/perl/lib" "$PKG/lib"
+# Remove documentation and files for building extensions.
 find "$PKG/lib" -type d \( -name pod -o -name CORE \) -prune -exec rm -rf {} +
 find "$PKG/lib" -type f \( -name '*.pod' -o -name '*.a' -o -name '*.h' \
     -o -name '.packlist' -o -name '*.e2x' -o -name 'extralibs.*' \) -delete

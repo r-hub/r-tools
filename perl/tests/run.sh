@@ -70,6 +70,23 @@ echo "==> core modules"
     print "OK\n";
 ' || fail "core modules"
 
+echo "==> all compiled core modules"
+# Every XS extension that Perl was built with must load: on Windows each
+# has its own DLL, on Linux they are linked into perl.
+"$PERL" -MConfig -e '
+    my @ext = split " ", "$Config{static_ext} $Config{dynamic_ext}";
+    my @failed;
+    for my $ext (@ext) {
+        next if $ext =~ m{^XS/};   # test modules, not installed
+        next if $ext =~ m{^threads} && !$Config{useithreads};
+        (my $mod = $ext) =~ s{/}{::}g;
+        eval "require $mod; 1" or push @failed, "$mod: $@";
+    }
+    print STDERR @failed;
+    print scalar(@ext), " compiled modules\n";
+    exit(@failed ? 1 : 0);
+' || fail "compiled core modules"
+
 echo "==> script from standard input, exit status"
 status=0
 echo 'exit 3' | "$PERL" - || status=$?
