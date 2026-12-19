@@ -72,6 +72,10 @@ jobs:
         run: |
           # From a directory with a space in its path.
           dir="$RUNNER_TEMP/test dir"
+          # tar takes D:\... for a remote host:file, so use /d/... instead.
+          if [ "$RUNNER_OS" = Windows ]; then
+            dir="$(cygpath -u "$RUNNER_TEMP")/test dir"
+          fi
           mkdir -p "$dir"
           tar xzf "out/checkbashisms-${VERSION}.tar.gz" -C "$dir"
           bin="$dir/checkbashisms-${VERSION}/bin"

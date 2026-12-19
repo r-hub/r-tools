@@ -19,13 +19,19 @@ fi
 TESTS="$(cd "$(dirname "$0")" && pwd)"
 cd "$TESTS"
 OUTPUT="$(mktemp "${TMPDIR:-/tmp}/checkbashisms-test.XXXXXX")"
-trap 'rm -f "$OUTPUT"' EXIT
+trap 'rm -f "$OUTPUT" "$OUTPUT.tmp"' EXIT
 
 fail() {
     echo "FAIL: $*" >&2
     echo "--- output:" >&2
     cat "$OUTPUT" >&2
     exit 1
+}
+
+# Perl on Windows writes CRLF line endings.
+strip_cr() {
+    tr -d '\r' < "$OUTPUT" > "$OUTPUT.tmp"
+    mv "$OUTPUT.tmp" "$OUTPUT"
 }
 
 # run <expected-status> <args...>: run checkbashisms, check the exit status.
@@ -35,6 +41,7 @@ run() {
     echo "==> $*"
     status=0
     "$@" > "$OUTPUT" 2>&1 || status=$?
+    strip_cr
     cat "$OUTPUT"
     if [ "$status" != "$expected" ]; then
         fail "exit status $status, expected $expected"
@@ -69,6 +76,7 @@ contains "function"
 echo "==> checkbashisms < bad.sh"
 status=0
 "$@" < bad.sh > "$OUTPUT" 2>&1 || status=$?
+strip_cr
 cat "$OUTPUT"
 [ "$status" = 1 ] || fail "exit status $status, expected 1"
 contains "(stdin)"
