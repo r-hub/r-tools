@@ -96,7 +96,8 @@ jobs:
           # from the runner's own Perl or toolchains on the PATH.
           dir="$RUNNER_TEMP/test dir"
           mkdir -p "$dir"
-          unzip -q "out/perl-${VERSION}-x86_64-pc-windows.zip" -d "$dir"
+          # Git Bash has no unzip.
+          7z x -y -bd -o"$dir" "out/perl-${VERSION}-x86_64-pc-windows.zip" > /dev/null
           perl="$dir/perl-${VERSION}-x86_64-pc-windows/bin/perl.exe"
           PATH="/usr/bin:/c/Windows/system32:/c/Windows" \
             sh perl/tests/run.sh "$VERSION" "$perl"

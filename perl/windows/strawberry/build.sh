@@ -167,7 +167,12 @@ if $TEST; then
             # From a copy in another directory, with a space in its path.
             TEST_DIR="$WORK/test dir"
             mkdir -p "$TEST_DIR"
-            unzip -q "$OUT/${NAME}.zip" -d "$TEST_DIR"
+            # Git Bash has no unzip, but GitHub's Windows runners have 7z.
+            if command -v unzip >/dev/null 2>&1; then
+                unzip -q "$OUT/${NAME}.zip" -d "$TEST_DIR"
+            else
+                7z x -y -bd -o"$TEST_DIR" "$OUT/${NAME}.zip" > /dev/null
+            fi
             sh "$ROOT/perl/tests/run.sh" "$VERSION" "$TEST_DIR/$NAME/bin/perl.exe"
             endgroup
             ;;
