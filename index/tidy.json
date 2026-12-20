@@ -1,0 +1,51 @@
+{
+  "tool": "tidy",
+  "versions": [
+    {
+      "version": "5.8.0",
+      "tag": "tidy-5.8.0",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "tidy-5.8.0-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/tidy-5.8.0/tidy-5.8.0-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "284c414360474f42bc326442f5ef1cb8ec7bfa160dacd687a13c3083961fa7ca"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "tidy-5.8.0-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/tidy-5.8.0/tidy-5.8.0-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "040716a1a82e20b438f660164b46bae9d2c64b3e575fada8c75288e298c47d2a"
+        },
+        {
+          "os": "macos",
+          "variant": "native",
+          "arch": "aarch64",
+          "file": "tidy-5.8.0-aarch64-apple-darwin.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/tidy-5.8.0/tidy-5.8.0-aarch64-apple-darwin.tar.gz",
+          "sha256": "245946ea22932a94ff5e2274e868c79e936b85d2ed208a54583dec74f9775da0"
+        },
+        {
+          "os": "macos",
+          "variant": "native",
+          "arch": "x86_64",
+          "file": "tidy-5.8.0-x86_64-apple-darwin.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/tidy-5.8.0/tidy-5.8.0-x86_64-apple-darwin.tar.gz",
+          "sha256": "3cc552eddd8679249f9ba80251d71206d097d859b25ea05b3f36de3be5088cb5"
+        },
+        {
+          "os": "windows",
+          "variant": "msvc",
+          "arch": "x86_64",
+          "file": "tidy-5.8.0-x86_64-pc-windows.zip",
+          "url": "https://github.com/r-hub/r-tools/releases/download/tidy-5.8.0/tidy-5.8.0-x86_64-pc-windows.zip",
+          "sha256": "332a9d67c405f4f91676a88ff7b7c49d85bee687bb085a791a00be7084441e9f"
+        }
+      ]
+    }
+  ]
+}
