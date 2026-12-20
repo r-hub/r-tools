@@ -18,6 +18,9 @@ self-contained and relocatable, and run on GitHub Actions.
 | perl          | Windows (from Strawberry Perl)     | x86_64          |
 | qpdf          | Linux, static musl                 | x86_64, aarch64 |
 | quarto        | Linux, musl (needs bash and which) | x86_64, aarch64 |
+| tidy          | Linux, static musl                 | x86_64, aarch64 |
+| tidy          | macOS, only system libraries       | x86_64, aarch64 |
+| tidy          | Windows, static MSVC runtime       | x86_64          |
 
 * quarto needs `bash` and `which` on the system, like the upstream
 quarto builds. Alpine has no bash by default (`apk add bash`), and minimal
@@ -37,3 +40,11 @@ The Linux builds are static and built from source, the Windows builds
 come from the Strawberry Perl portable edition, without its C toolchain
 and extra CPAN modules. The default version is the newest one Strawberry
 Perl has, so every version has both builds.
+* tidy is HTML Tidy, a single binary, `bin/tidy` (`bin/tidy.exe` on
+Windows), that runs from any directory, with all its message languages
+built in. It is built from source on all platforms, and needs no other
+libraries or DLLs. The macOS builds run on macOS 11 and later. On Linux
+and macOS it reads `/etc/tidy.conf` and `~/.tidyrc` if they exist, like
+the upstream builds. Upstream publishes no source checksums, so the
+sha256 of each version's sources is in `tidy/sources.sha256`: add a line
+there to build a new version.

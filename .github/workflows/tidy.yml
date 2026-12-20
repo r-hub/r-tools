@@ -1,0 +1,144 @@
+name: tidy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "HTML Tidy version (e.g. 5.8.0). Empty: latest."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(sh tidy/latest-version.sh)"
+          fi
+          # The source checksum must be in the repo.
+          if ! grep -q "  tidy-html5-${version}.tar.gz\$" tidy/sources.sha256; then
+            echo "::error::tidy-html5-${version}.tar.gz is not in tidy/sources.sha256"
+            exit 1
+          fi
+          echo "HTML Tidy version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux-musl:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: tidy/linux/musl/build.sh --arch "${{ matrix.arch }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tidy-linux-musl-${{ matrix.arch }}
+          path: out/
+
+  macos:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: macos-latest
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: tidy/macos/native/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tidy-macos-${{ matrix.arch }}
+          path: out/
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: tidy/windows/msvc/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tidy-windows-x86_64
+          path: out/
+
+  release:
+    needs: [version, linux-musl, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          scripts/publish-release.sh tidy "$VERSION" out \
+            --notes "Portable builds of [HTML Tidy ${VERSION}](https://github.com/htacg/tidy-html5/releases/tag/${VERSION}), built from source. Linux (musl): static. macOS: links only to system libraries. Windows: Visual C++ with the static runtime, needs no other DLLs."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Update index
+        run: scripts/update-index.py tidy "$VERSION" out
