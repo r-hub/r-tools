@@ -11,6 +11,8 @@ When adding a tool or platform, update the Tools table in README.md.
 - Each build target has its own script at `<tool>/<os>/<variant>/build.sh`,
   e.g. `air/linux/musl/build.sh`. It runs the whole build, on a developer
   machine or on GitHub Actions, starting containers as needed.
+  A build that must run on the target OS itself, e.g. for macOS, runs on
+  the host, without containers, e.g. `ghostscript/macos/native/build.sh`.
   A tool whose build is the same for every OS, e.g. a script, has a single
   `<tool>/build.sh` instead, e.g. `checkbashisms/build.sh`.
 - Scripts write output to `out/` at the repository root, and metadata for

@@ -1,0 +1,172 @@
+name: ghostscript
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Ghostscript version (e.g. 10.08.1). Empty: latest."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then
+            version="$(sh ghostscript/latest-version.sh)"
+          fi
+          # Fails for a version that is not like 10.08.1.
+          sh ghostscript/tag.sh "$version"
+          echo "Ghostscript version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  linux-musl:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: ghostscript/linux/musl/build.sh --arch "${{ matrix.arch }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ghostscript-linux-musl-${{ matrix.arch }}
+          path: out/
+
+  macos:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: macos-latest
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and test
+        run: ghostscript/macos/native/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ghostscript-macos-${{ matrix.arch }}
+          path: out/
+
+  # Only repackages the upstream installer, so it builds on Linux, which
+  # has 7z and zip. Tested on Windows, in windows-test.
+  windows:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: ghostscript/windows/installer/build.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ghostscript-windows-x86_64
+          path: out/
+
+  windows-test:
+    needs: [version, windows]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ghostscript-windows-x86_64
+          path: out
+
+      - name: Test
+        run: |
+          # From a directory with a space in its path, and with nothing
+          # from the runner's own tools on the PATH.
+          dir="$RUNNER_TEMP/test dir"
+          mkdir -p "$dir"
+          # Git Bash has no unzip.
+          7z x -y -bd -o"$dir" "out/ghostscript-${VERSION}-x86_64-pc-windows.zip" > /dev/null
+          bin="$dir/ghostscript-${VERSION}-x86_64-pc-windows/bin"
+          for exe in gswin64c.exe gs.exe; do
+            PATH="/usr/bin:/c/Windows/system32:/c/Windows" \
+              sh ghostscript/tests/run.sh "$VERSION" "$bin/$exe"
+          done
+
+  release:
+    needs: [version, linux-musl, macos, windows, windows-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        run: |
+          tag="$(sh ghostscript/tag.sh "$VERSION")"
+          scripts/publish-release.sh ghostscript "$VERSION" out \
+            --notes "Portable builds of [Ghostscript ${VERSION}](https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/tag/${tag}). Linux (musl): static, built from source. macOS: built from source, links only to system libraries. Windows: from the upstream installer, with the Visual C++ runtime DLLs. The init files and the base 35 fonts are compiled into the binaries."
+
+  # Runs only if the release job succeeded.
+  index:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Update index
+        run: scripts/update-index.py ghostscript "$VERSION" out
