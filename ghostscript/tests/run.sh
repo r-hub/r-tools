@@ -15,6 +15,10 @@ set -eu
 VERSION="${1:?usage: run.sh <version> <gs>}"
 GS="${2:?usage: run.sh <version> <gs>}"
 
+# Git Bash rewrites arguments that look like paths, e.g. /Helvetica or
+# -dPDFSETTINGS=/ebook, when it runs a Windows program. Turn that off.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+
 # Settings of another Ghostscript must not get in the way.
 unset GS_LIB GS_OPTIONS GS_FONTPATH
 
@@ -56,11 +60,13 @@ showpage
 EOF
 
 echo "==> fonts"
-# The base 35 fonts come from the binary.
-got="$("$GS" -q -dBATCH -dNODISPLAY -c \
-    '/Helvetica findfont /FontInfo get /FullName get ==
-     /Times-Bold findfont /FontInfo get /FullName get ==' |
-    tr -d '\r' | tr '\n' ' ')"
+# The base 35 fonts come from the binary. From a file, not with -c,
+# because Git Bash would rewrite an argument that starts with / as a path.
+cat > fonts.ps <<'EOF'
+/Helvetica findfont /FontInfo get /FullName get ==
+/Times-Bold findfont /FontInfo get /FullName get ==
+EOF
+got="$("$GS" -q -dBATCH -dNODISPLAY fonts.ps | tr -d '\r' | tr '\n' ' ')"
 echo "$got"
 [ "$got" = "(Nimbus Sans) (Nimbus Roman Bold) " ] ||
     fail "the base 35 fonts are not available"
