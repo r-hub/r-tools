@@ -1,0 +1,51 @@
+{
+  "tool": "ghostscript",
+  "versions": [
+    {
+      "version": "10.08.1",
+      "tag": "ghostscript-10.08.1",
+      "assets": [
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "aarch64",
+          "file": "ghostscript-10.08.1-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/ghostscript-10.08.1/ghostscript-10.08.1-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "4eeefc36bf60b28b9911a53db329be40517d776e1ca77f943a40bea39463f564"
+        },
+        {
+          "os": "linux",
+          "variant": "musl",
+          "arch": "x86_64",
+          "file": "ghostscript-10.08.1-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/ghostscript-10.08.1/ghostscript-10.08.1-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "089b66281fa6a1c42f24cc8c6bda9a49d57398a6f6ac81cdb34dbfaede190231"
+        },
+        {
+          "os": "macos",
+          "variant": "native",
+          "arch": "aarch64",
+          "file": "ghostscript-10.08.1-aarch64-apple-darwin.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/ghostscript-10.08.1/ghostscript-10.08.1-aarch64-apple-darwin.tar.gz",
+          "sha256": "2d3c030fdfbfa15a8fe36b8292c297e4fc231e139c0c7af6b6ee808bec4ec03a"
+        },
+        {
+          "os": "macos",
+          "variant": "native",
+          "arch": "x86_64",
+          "file": "ghostscript-10.08.1-x86_64-apple-darwin.tar.gz",
+          "url": "https://github.com/r-hub/r-tools/releases/download/ghostscript-10.08.1/ghostscript-10.08.1-x86_64-apple-darwin.tar.gz",
+          "sha256": "8b939901c3cdbf89f9ad595dd5fb8fc28e98a3bc5835157dd7645b7dfe16da53"
+        },
+        {
+          "os": "windows",
+          "variant": "installer",
+          "arch": "x86_64",
+          "file": "ghostscript-10.08.1-x86_64-pc-windows.zip",
+          "url": "https://github.com/r-hub/r-tools/releases/download/ghostscript-10.08.1/ghostscript-10.08.1-x86_64-pc-windows.zip",
+          "sha256": "7e40e0437f1298efa34f2bcea3a67c7d91cb019c589a06511df77c31a9bffbfb"
+        }
+      ]
+    }
+  ]
+}
